@@ -161,3 +161,26 @@ func TestUnknownFormatOutput(t *testing.T) {
 	assert.Contains(t, out, "TYPE1")
 	assert.NotContains(t, out, " A ")
 }
+
+func TestPrettyPrintNSIDMultipleServers(t *testing.T) {
+	oldColor := util.UseColor
+	util.UseColor = false
+	t.Cleanup(func() { util.UseColor = oldColor })
+
+	reply := func(nsid string) *dns.Msg {
+		m := &dns.Msg{MsgHdr: dns.MsgHdr{Response: true}}
+		opt := &dns.OPT{Hdr: dns.RR_Header{Name: ".", Rrtype: dns.TypeOPT}}
+		opt.Option = append(opt.Option, &dns.EDNS0_NSID{Code: dns.EDNS0NSID, Nsid: nsid})
+		m.Extra = append(m.Extra, opt)
+		return m
+	}
+
+	var buf bytes.Buffer
+	p := Printer{Out: &buf, Opts: &cli.Flags{}}
+	p.PrettyPrintNSID([]*Entry{
+		// Two replies (e.g. A and AAAA) from the same server should print once
+		{Server: "192.0.2.53:53", Replies: []*dns.Msg{reply("6e7331"), reply("6e7331")}},
+		{Server: "192.0.2.54:53", Replies: []*dns.Msg{reply("6e7332")}},
+	}, true)
+	assert.Equal(t, "NSID: ns1 (192.0.2.53:53)\nNSID: ns2 (192.0.2.54:53)\n", buf.String())
+}
