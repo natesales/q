@@ -17,6 +17,7 @@ import (
 
 // PrettyPrintNSID prints the NSID from a slice of entries
 func (p Printer) PrettyPrintNSID(entries []*Entry, printPrefix bool) {
+entriesLoop:
 	for _, entry := range entries {
 		for _, r := range entry.Replies {
 			for _, o := range r.Extra {
@@ -26,7 +27,7 @@ func (p Printer) PrettyPrintNSID(entries []*Entry, printPrefix bool) {
 							nsidStr, err := hex.DecodeString(e.String())
 							if err != nil {
 								log.Warnf("error decoding NSID: %s", err)
-								return
+								continue entriesLoop
 							}
 							var suffix string
 							if len(entries) > 1 {
@@ -43,7 +44,7 @@ func (p Printer) PrettyPrintNSID(entries []*Entry, printPrefix bool) {
 								util.Color(util.ColorPurple, string(nsidStr)),
 								suffix,
 							)
-							return
+							continue entriesLoop
 						}
 					}
 				}
