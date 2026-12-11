@@ -39,10 +39,11 @@ var cipherSuiteToInt = map[string]uint16{
 }
 
 var curveToInt = map[string]tls.CurveID{
-	"P256":   tls.CurveP256,
-	"P384":   tls.CurveP384,
-	"P521":   tls.CurveP521,
-	"X25519": tls.X25519,
+	"P256":           tls.CurveP256,
+	"P384":           tls.CurveP384,
+	"P521":           tls.CurveP521,
+	"X25519":         tls.X25519,
+	"X25519MLKEM768": tls.X25519MLKEM768,
 }
 
 // ParseCipherSuites converts a slice of cipher suite names to a slice of cipher suite ints
