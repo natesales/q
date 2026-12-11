@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"math"
 	"reflect"
 	"strconv"
 	"strings"
@@ -212,7 +213,7 @@ func ParseRRTypes(t []string) (map[uint16]bool, error) {
 		if strings.HasPrefix(strings.ToUpper(rrType), "TYPE") {
 			typeStr := strings.TrimPrefix(strings.ToUpper(rrType), "TYPE")
 			typeCode, err := strconv.Atoi(typeStr)
-			if err != nil {
+			if err != nil || typeCode < 0 || typeCode > math.MaxUint16 {
 				return nil, fmt.Errorf("%s is not a valid RR type", rrType)
 			}
 			log.Debugf("using RR type %d from TYPE notation", typeCode)
@@ -225,7 +226,7 @@ func ParseRRTypes(t []string) (map[uint16]bool, error) {
 			rrTypes[typeCode] = true
 		} else {
 			typeCode, err := strconv.Atoi(rrType)
-			if err != nil {
+			if err != nil || typeCode < 0 || typeCode > math.MaxUint16 {
 				return nil, fmt.Errorf("%s is not a valid RR type", rrType)
 			}
 			log.Debugf("using RR type %d as integer", typeCode)
