@@ -1,8 +1,10 @@
 package transport
 
 import (
+	"errors"
 	"fmt"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/charmbracelet/log"
@@ -88,12 +90,20 @@ func (p *Plain) Exchange(m *dns.Msg) (*dns.Msg, error) {
 	client := dns.Client{Net: p.network("udp"), UDPSize: p.UDPBuffer, Timeout: p.Timeout}
 	reply, _, err := client.Exchange(m, p.Server)
 
-	if reply != nil && reply.Truncated {
+	// Retry over TCP if the server set TC=1, or if the UDP datagram exceeded the
+	// receive buffer size and was truncated before unpacking (which miekg/dns
+	// reports as "dns: overflowing header size" even when TC is not set).
+	if (reply != nil && reply.Truncated) || isTruncatedUDPError(err) {
 		log.Debugf("Truncated reply from %s for %s over UDP, retrying over TCP", p.Server, m.Question[0].String())
 		reply, _, err = tcpClient.Exchange(m, p.Server)
 	}
 
 	return reply, err
+}
+
+func isTruncatedUDPError(err error) bool {
+	var dnsErr *dns.Error
+	return errors.As(err, &dnsErr) && strings.Contains(dnsErr.Error(), "overflowing header size")
 }
 
 // Close is a no-op for the plain transport
